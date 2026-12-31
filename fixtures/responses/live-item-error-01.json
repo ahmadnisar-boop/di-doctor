@@ -1,0 +1,19 @@
+{
+  "dated": "2026-01-15 10:20:30",
+  "validationResponse": {
+    "statusCode": "01",
+    "status": "Invalid",
+    "errorCode": null,
+    "error": "",
+    "invoiceStatuses": [
+      {
+        "itemSNo": "1",
+        "statusCode": "01",
+        "status": "Invalid",
+        "invoiceNo": 0,
+        "errorCode": "0078",
+        "error": "Provide SRO item serial number at item 1"
+      }
+    ]
+  }
+}

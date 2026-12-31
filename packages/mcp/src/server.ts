@@ -7,6 +7,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import {
   checkResponse,
+  parseResponseText,
   validateInvoice,
   explainCode,
   explainResponse,
@@ -61,8 +62,14 @@ export function createDiDoctorServer(): McpServer {
           .describe('HTTP status code received, if known (401 and 500 are handled specially).'),
       },
     },
-    async ({ response, httpStatus }) =>
-      text(checkResponse(parseJson(response), httpStatus !== undefined ? { httpStatus } : {})),
+    async ({ response, httpStatus }) => {
+      // Raw text is parsed leniently (empty body, trailing commas), like the CLI.
+      const parsed = typeof response === 'string' ? parseResponseText(response) : undefined;
+      const body = parsed ? (parsed.ok ? parsed.value : response) : response;
+      const r = checkResponse(body, httpStatus !== undefined ? { httpStatus } : {});
+      if (parsed) r.warnings.unshift(...(parsed.ok ? parsed.warnings : [parsed.error]));
+      return text(r);
+    },
   );
 
   server.registerTool(

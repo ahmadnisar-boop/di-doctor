@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { checkResponse } from '../src/response/check-response.js';
+import { parseResponseText, stripTrailingCommas } from '../src/response/parse.js';
 import { fixture } from './helpers.js';
 
 describe('checkResponse', () => {
@@ -89,4 +92,71 @@ describe('checkResponse', () => {
   it('reports the spec version', () => {
     expect(checkResponse({}).specVersion).toBe('1.12');
   });
+});
+
+describe('checkResponse: live shapes not in the spec (docs/live-behaviour.md)', () => {
+  it('live item error with top-level "01" and invoiceNo 0', () => {
+    const r = checkResponse(fixture('responses/live-item-error-01.json'));
+    expect(r.overall).toBe('invalid');
+    expect(r.items[0]?.invoiceNo).toBeUndefined();
+    expect(r.problems).toEqual([
+      { where: 'items[0]', errorCode: '0078', message: 'Provide SRO item serial number at item 1' },
+    ]);
+  });
+
+  it('gateway fault 900901: invalid token', () => {
+    const r = checkResponse(fixture('responses/gateway-fault-900901.json'), { httpStatus: 401 });
+    expect(r.overall).toBe('invalid');
+    expect(r.problems.find((p) => p.where === 'gateway')).toMatchObject({ errorCode: '900901' });
+    expect(r.problems.find((p) => p.where === 'gateway')?.message).toMatch(/token as invalid or expired/);
+  });
+
+  it('gateway fault 900908: IP or token not authorised', () => {
+    const r = checkResponse(fixture('responses/gateway-fault-900908.json'));
+    expect(r.overall).toBe('invalid');
+    expect(r.problems[0]?.message).toMatch(/IP address is not whitelisted/);
+    expect(r.problems[0]?.message).toMatch(/Resource forbidden/);
+  });
+
+  it('{"Code":"03"}: FBR could not parse the request', () => {
+    const r = checkResponse(fixture('responses/malformed-request-code-03.json'));
+    expect(r.overall).toBe('invalid');
+    expect(r.problems[0]).toMatchObject({ where: 'body', errorCode: '03' });
+  });
+
+  it('empty body with HTTP 200 is unknown, with a gzip hint', () => {
+    for (const body of ['', '   ', undefined, null]) {
+      const r = checkResponse(body, { httpStatus: 200 });
+      expect(r.overall).toBe('unknown');
+      expect(r.problems[0]?.message).toMatch(/gzip/);
+    }
+  });
+
+  it('HTTP 404 explains wrong URL or server down', () => {
+    const r = checkResponse('', { httpStatus: 404 });
+    expect(r.overall).toBe('unknown');
+    expect(r.problems).toHaveLength(1);
+    expect(r.problems[0]?.message).toMatch(/_sb/);
+  });
+
+  it('a 6-digit code that is not 9xxxxx is not mistaken for a gateway fault', () =>
+    expect(checkResponse({ code: 123456 }).problems[0]?.where).toBe('body'));
+});
+
+describe('parseResponseText', () => {
+  it('strict JSON passes through without warnings', () =>
+    expect(parseResponseText('{"a":1}')).toEqual({ ok: true, value: { a: 1 }, warnings: [] }));
+  it('trailing commas are removed with a warning', () => {
+    const p = parseResponseText(readFileSync(resolve('fixtures/responses/trailing-commas.txt'), 'utf8'));
+    expect(p.ok).toBe(true);
+    if (p.ok) {
+      expect(p.warnings[0]).toMatch(/trailing commas/);
+      expect(checkResponse(p.value).overall).toBe('valid');
+    }
+  });
+  it('commas inside strings are kept', () =>
+    expect(stripTrailingCommas('{"e":"a,}", "b":[1,],}')).toBe('{"e":"a,}", "b":[1]}'));
+  it('empty text becomes an empty body', () =>
+    expect(parseResponseText('  ')).toEqual({ ok: true, value: '', warnings: [] }));
+  it('other invalid JSON is an error', () => expect(parseResponseText('{oops').ok).toBe(false));
 });

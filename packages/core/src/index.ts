@@ -1,6 +1,8 @@
 export * from './types.js';
 export { SPEC_VERSION, SPEC_URL } from './spec.js';
 export { checkResponse } from './response/check-response.js';
+export { parseResponseText, stripTrailingCommas } from './response/parse.js';
+export type { ParsedResponse } from './response/parse.js';
 export { validateInvoice, DEFAULT_TAX_TOLERANCE, parseSimpleRate } from './validate/index.js';
 export { explainCode, explainResponse, listErrorCodes, KNOWN_ERROR_CODES } from './explain/index.js';
 export { listScenarios, getScenario, allScenarios, ACTIVITIES, SECTORS } from './scenarios/index.js';

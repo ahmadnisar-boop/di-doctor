@@ -1,0 +1,11 @@
+{
+  "dated": "2026-01-15 10:20:30",
+  "validationResponse": {
+    "statusCode": "00",
+    "status": "Valid",
+    "error": "",
+    "invoiceStatuses": [
+      { "itemSNo": "1", "statusCode": "00", "status": "Valid", "errorCode": "", "error": "", },
+    ],
+  },
+}

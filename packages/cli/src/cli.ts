@@ -9,6 +9,7 @@ import {
   SPEC_URL,
   RULES,
   checkResponse,
+  parseResponseText,
   validateInvoice,
   explainCode,
   explainResponse,
@@ -48,6 +49,23 @@ function readJson(file: string): unknown {
     console.error(`File is not valid JSON: ${file}\n${(e as Error).message}`);
     process.exit(EXIT_USAGE);
   }
+}
+
+/** Reads a response body leniently: empty bodies and trailing commas are things FBR really sends. */
+function readResponse(file: string): { value: unknown; warnings: string[] } {
+  let text: string;
+  try {
+    text = file === '-' ? readFileSync(0, 'utf8') : readFileSync(file, 'utf8');
+  } catch {
+    console.error(file === '-' ? 'Cannot read the response from stdin.' : `Cannot read file: ${file}`);
+    process.exit(EXIT_USAGE);
+  }
+  const parsed = parseResponseText(text);
+  if (!parsed.ok) {
+    console.error(`${parsed.error} (${file})`);
+    process.exit(EXIT_USAGE);
+  }
+  return { value: parsed.value, warnings: parsed.warnings };
 }
 
 const footer = () => dim(`Checked against spec v${SPEC_VERSION}. Not tax advice. ${SPEC_URL}`);
@@ -161,7 +179,9 @@ program
   })
   .action((file: string, o: { httpStatus?: number }) => {
     const opts = o.httpStatus !== undefined ? { httpStatus: o.httpStatus } : {};
-    const r = checkResponse(readJson(file), opts);
+    const body = readResponse(file);
+    const r = checkResponse(body.value, opts);
+    r.warnings.unshift(...body.warnings);
     if (program.opts()['json']) console.log(JSON.stringify(r, null, 2));
     else printResponse(r);
     process.exitCode = r.overall === 'valid' ? EXIT_OK : EXIT_FAIL;
