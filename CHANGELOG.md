@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-31
+
 Live FBR behaviour that spec v1.12 does not state is now reported as **advisories**: warnings marked `basis: "observed"` with a link to the evidence in [`docs/live-behaviour.md`](docs/live-behaviour.md). They never fail an invoice unless you pass `--strict`.
 
 ### Added
@@ -74,7 +76,9 @@ First release. Based on the FBR/PRAL *Technical Specification for DI API* v1.12 
 - `rules` and `codes` commands, `--json` output, stdin support, exit codes 0/1/2.
 - Documentation: integration guide, simulator fidelity statement, generated rules reference, and notes on 22 inconsistencies found in the spec.
 
-[Unreleased]: https://github.com/ahmadnisar-boop/di-doctor/compare/v0.1.2...HEAD
+[Unreleased]: https://github.com/ahmadnisar-boop/di-doctor/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/ahmadnisar-boop/di-doctor/compare/v0.1.3...v0.2.0
+[0.1.3]: https://github.com/ahmadnisar-boop/di-doctor/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/ahmadnisar-boop/di-doctor/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/ahmadnisar-boop/di-doctor/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/ahmadnisar-boop/di-doctor/releases/tag/v0.1.0
