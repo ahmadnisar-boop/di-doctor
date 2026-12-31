@@ -1,7 +1,7 @@
 {
   "name": "di-doctor",
-  "version": "0.1.2",
-  "description": "Unofficial developer toolkit for Pakistan FBR Digital Invoicing \u2014 explain errors, validate invoices, read responses safely, simulate the sandbox.",
+  "version": "0.1.3",
+  "description": "Unofficial developer toolkit for Pakistan FBR Digital Invoicing — explain errors, validate invoices, read responses safely, simulate the sandbox.",
   "license": "MIT",
   "author": "Ahmad Nisar <ahmadnisar3790@gmail.com>",
   "homepage": "https://github.com/ahmadnisar-boop/di-doctor#readme",

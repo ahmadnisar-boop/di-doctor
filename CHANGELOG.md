@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-31
+
 ### Security
 
 - `@modelcontextprotocol/sdk` raised to `^1.32.3` and the lockfile refreshed, so its transitive `cross-spawn` (Windows command and argument injection advisories) and `hono` (low-severity advisory) resolve to patched versions. DI Doctor only runs the SDK as a stdio server, so practical exposure was low.
