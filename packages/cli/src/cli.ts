@@ -148,7 +148,12 @@ function printExplanation(e: ErrorExplanation): void {
   if (e.fieldsToCheck.length) console.log(`  Check fields:   ${e.fieldsToCheck.join(', ')}`);
   console.log(`  How to fix:     ${e.fix}`);
   if (e.relatedScenarios?.length) console.log(`  Scenarios:      ${e.relatedScenarios.join(', ')}`);
+  if (e.liveWording) console.log(`  Live wording:   ${e.liveWording} Match on the code, not the text.`);
   console.log(`  Reference:      ${e.specRef}`);
+  if (e.basis === 'observed')
+    console.log(
+      `  ${yellow(`Not in spec v${SPEC_VERSION}; seen in live FBR responses.`)}${e.source ? dim(` ${e.source}`) : ''}`,
+    );
 }
 
 const program = new Command();
@@ -265,7 +270,10 @@ program
     if (program.opts()['json']) console.log(JSON.stringify(r, null, 2));
     else {
       console.log(`${bold(`${r.activity} / ${r.sector}`)}: ${r.scenarios.length} scenario(s)`);
-      for (const s of r.scenarios) console.log(`  ${bold(s.id)}  ${s.description}\n         sale type: ${s.saleType}`);
+      for (const s of r.scenarios)
+        console.log(
+          `  ${bold(s.id)}  ${s.description}\n         sale type: ${s.saleType}${s.liveSaleType ? dim(`  (accepted live as "${s.liveSaleType}")`) : ''}`,
+        );
       for (const n of r.notes) console.log(`${yellow('!')} ${n}`);
       console.log(footer());
     }
@@ -454,13 +462,15 @@ program
 program
   .command('codes')
   .description('List every FBR error code DI Doctor can explain.')
-  .option('--side <side>', 'sale | purchase | all', 'all')
+  .option('--side <side>', 'sale | purchase | gateway | all', 'all')
   .action((o: { side: string }) => {
     const list = listErrorCodes().filter((c) => o.side === 'all' || c.side === o.side);
     if (program.opts()['json']) console.log(JSON.stringify(list, null, 2));
     else {
       for (const c of list)
-        console.log(`${bold(c.code)}  ${c.title}${c.side === 'purchase' ? dim('  (purchase)') : ''}`);
+        console.log(
+          `${bold(c.code)}  ${c.title}${c.side !== 'sale' ? dim(`  (${c.side})`) : ''}${c.observed ? yellow('  (not in spec, seen live)') : ''}`,
+        );
       console.log(dim(`${list.length} codes. Run \`di-doctor explain <code>\` for details.`));
       console.log(footer());
     }

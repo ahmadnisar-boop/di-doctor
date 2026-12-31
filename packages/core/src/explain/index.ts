@@ -11,17 +11,30 @@ export const KNOWN_ERROR_CODES: string[] = Object.keys(table)
   .filter((k) => !k.startsWith('_'))
   .sort();
 
-/** Every known code with its one-line title, for `di-doctor codes`. */
-export function listErrorCodes(): { code: string; title: string; side: 'sale' | 'purchase' }[] {
+/**
+ * Every known code with its one-line title, for `di-doctor codes`. side "gateway" covers responses from the API gateway or
+ * request parser (900901, 900908, 03) rather than FBR's invoice validation. observed marks codes not in spec v1.12.
+ */
+export function listErrorCodes(): {
+  code: string;
+  title: string;
+  side: 'sale' | 'purchase' | 'gateway';
+  observed: boolean;
+}[] {
   return KNOWN_ERROR_CODES.map((code) => {
     const e = table[code] as Entry;
-    return { code, title: e.title, side: e.side === 'purchase' ? 'purchase' : 'sale' };
+    const side = e.side === 'purchase' ? 'purchase' : e.side === 'unknown' ? 'gateway' : 'sale';
+    return { code, title: e.title, side, observed: e.basis === 'observed' };
   });
 }
 
-/** Accepts "0052", "52", " 0052 " and normalises to the 4-digit form FBR uses. */
+/**
+ * Accepts "0052", "52", " 0052 " and normalises to the 4-digit form FBR uses. A code that is itself in the list is kept as
+ * written, so the gateway codes (900901) and the request-parser code "03" are not padded.
+ */
 export function normaliseCode(code: string): string {
   const t = code.trim();
+  if (t in table && !t.startsWith('_')) return t;
   return /^\d{1,4}$/.test(t) ? t.padStart(4, '0') : t;
 }
 
