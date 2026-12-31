@@ -23,15 +23,15 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@types/node": "^24.19.2",
-    "ajv": "^8.20.0",
+    "@types/node": "^26.6.12",
+    "ajv": "^8.21.0",
     "ajv-formats": "^3.0.1",
     "eslint": "^10.17.0",
     "prettier": "^3.10.3",
     "tsup": "^9.0.0",
     "tsx": "^4.23.16",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.77.0",
+    "typescript-eslint": "^8.79.0",
     "vitest": "~5.0.5"
   },
   "pnpm": {
