@@ -14,7 +14,7 @@ Background and design decisions: `docs/DESIGN.md` — read it before planning.
 
 ## Hard rules
 
-1. **Spec is the source of truth.** Source: FBR "Technical Specification for DI API" v1.12 (local copy in `spec/`, git-ignored). Never invent a rule. Every validation rule cites its spec section in a code comment, e.g. `// spec v1.12 §4.1.2`.
+1. **Spec is the source of truth.** Source: FBR "Technical Specification for DI API" v1.12 (local copy in `spec/`, git-ignored). Never invent a rule. Every validation rule cites its spec section in a code comment, e.g. `// spec v1.12 §4.1.2`. Live FBR behaviour that the spec does not state may only be reported as an advisory (warning, `basis: "observed"`, with its evidence in `docs/live-behaviour.md`), never as an error.
 2. **Never copy spec text** into the repo (error tables, descriptions). Write explanations in our own words and link to the official document.
 3. **Three verdicts, never guess:** `pass`, `fail`, `cannot-verify`. If a rule needs data we don't have (e.g. reference APIs), return `cannot-verify` with a reason.
 4. **Not tax advice.** We check technical correctness only. Never tell users which HS code, rate or sale type is "correct" for their product.

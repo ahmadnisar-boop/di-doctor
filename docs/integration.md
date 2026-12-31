@@ -27,7 +27,7 @@ di-doctor simulate invoice.json --env sandbox --strict-shape --json
 di-doctor check-response response.json --http-status 200 --json
 ```
 
-Exit codes: `0` ok, `1` failures found (or simulated rejection), `2` bad input or usage.
+Exit codes: `0` ok, `1` failures found (or simulated rejection), `2` bad input or usage. Warnings, including advisories about observed FBR behaviour, exit `0` unless you pass `validate --strict`.
 
 ## HTTP (simulator)
 
@@ -66,7 +66,7 @@ else for (const p of r.problems) log(p.errorCode, p.message, explainCode(p.error
 const sim = simulate(payload, { environment: 'sandbox', endpoint: 'post', now: Date.now(), strictShape: true });
 ```
 
-Types: `Finding { ruleId, title, verdict, severity?, path, message, fix?, reason?, specRef, errorCode? }`, `ValidationResult { findings, summary, specVersion }`, `ResponseCheck { overall, fbrInvoiceNumber?, kind, items, problems, warnings, specVersion }`, `SimulatedResponse { httpStatus, result, body, diagnostics, errors }`.
+Types: `Finding { ruleId, title, verdict, severity?, path, message, fix?, reason?, specRef, errorCode?, basis?, source? }` (`basis: "observed"` marks an advisory, see [live-behaviour.md](live-behaviour.md)), `ValidationResult { findings, summary, ok, specVersion }` (`ok` is false on error failures, or on any warning with `strict: true`), `ResponseCheck { overall, fbrInvoiceNumber?, kind, items, problems, warnings, specVersion }`. Read raw response text with `parseResponseText(text)`, which tolerates the trailing commas FBR sometimes sends, `SimulatedResponse { httpStatus, result, body, diagnostics, errors }`.
 
 All functions are pure and synchronous. No network, no file I/O, no global state.
 
@@ -80,13 +80,13 @@ Validate payloads with any JSON Schema 2020-12 validator using [`schema/invoice.
 claude mcp add di-doctor -- npx di-doctor mcp
 ```
 
-| Tool                   | Input                                                                               | Output                              |
-| ---------------------- | ----------------------------------------------------------------------------------- | ----------------------------------- |
-| `di_validate_invoice`  | invoice (object or JSON string), environment, optional taxTolerance/activity/sector | findings + summary                  |
-| `di_check_response`    | response, optional httpStatus                                                       | overall verdict, problems, warnings |
-| `di_explain_error`     | code, or response                                                                   | explanations                        |
-| `di_list_scenarios`    | activity, sector                                                                    | scenarios with expected sale types  |
-| `di_simulate_response` | invoice, environment, optional endpoint/strictShape                                 | simulated FBR response              |
+| Tool                   | Input                                                                                      | Output                              |
+| ---------------------- | ------------------------------------------------------------------------------------------ | ----------------------------------- |
+| `di_validate_invoice`  | invoice (object or JSON string), environment, optional taxTolerance/strict/activity/sector | findings + summary + ok             |
+| `di_check_response`    | response, optional httpStatus                                                              | overall verdict, problems, warnings |
+| `di_explain_error`     | code, or response                                                                          | explanations                        |
+| `di_list_scenarios`    | activity, sector                                                                           | scenarios with expected sale types  |
+| `di_simulate_response` | invoice, environment, optional endpoint/strictShape                                        | simulated FBR response              |
 
 ## CI
 

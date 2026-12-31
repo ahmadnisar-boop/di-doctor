@@ -25,14 +25,23 @@ export interface Finding {
   specRef: string;
   /** FBR error code the spec ties to this failure, when documented. Used by the simulator. */
   errorCode?: string;
+  /**
+   * Where the rule comes from. "spec" (default when absent): spec v1.12. "observed": live FBR behaviour the spec does not
+   * state, reported only as a warning ("advisory") with a `source` link. See docs/live-behaviour.md.
+   */
+  basis?: 'spec' | 'observed';
+  /** Evidence for an observed rule (URL or docs/live-behaviour.md anchor). */
+  source?: string;
 }
 
 export type Environment = 'sandbox' | 'production';
 
 export interface ValidateOptions {
   environment: Environment;
-  /** Allowed absolute difference (PKR) between declared and computed sales tax. Default 1.00. */
+  /** Allowed absolute difference (PKR) between declared and computed sales tax. Default 0.01. */
   taxTolerance?: number;
+  /** Treat warnings (including advisories about observed FBR behaviour) as failures for the exit decision. */
+  strict?: boolean;
   /** Seller's business activity as registered with FBR (spec §10). With `sector`, enables the scenario-applicability check. */
   activity?: string;
   /** Seller's sector (spec §10). */
@@ -42,6 +51,8 @@ export interface ValidateOptions {
 export interface ValidationResult {
   findings: Finding[];
   summary: { pass: number; fail: number; warnings: number; cannotVerify: number };
+  /** No error-level failures (and, with `strict`, no warnings either). Drives the CLI exit code. */
+  ok: boolean;
   specVersion: string;
 }
 
@@ -95,12 +106,21 @@ export interface ErrorExplanation {
   side: 'sale' | 'purchase' | 'unknown';
   /** False when the code is not in our list; the other fields then hold generic guidance. */
   known: boolean;
+  /** "observed": the code is not in spec v1.12 but is returned by the live API. Absent means it is in the spec. */
+  basis?: 'spec' | 'observed';
+  /** Evidence for an observed code. */
+  source?: string;
+  /** Note when live responses word this error differently from the spec. Match on the code, never the text. */
+  liveWording?: string;
 }
 
 export interface ScenarioInfo {
   id: string;
   description: string;
+  /** Sale type as printed in spec v1.12 §9. */
   saleType: string;
+  /** Spelling seen accepted by the live API when it differs from §9 (observed; see docs/live-behaviour.md). */
+  liveSaleType?: string;
   /** Extra note from the spec, e.g. retailer-only scenarios. */
   note?: string;
 }

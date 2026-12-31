@@ -3,6 +3,7 @@ import type { ScenarioInfo, ScenarioListResult } from '../types.js';
 import { SPEC_VERSION } from '../spec.js';
 import scenariosData from '../data/scenarios.json' with { type: 'json' };
 import activityMap from '../data/activity-map.json' with { type: 'json' };
+import { getSaleType } from '../rules/sale-types.js';
 
 type ScenarioEntry = { description: string; saleType: string; note?: string };
 const scenarios = scenariosData as unknown as Record<string, ScenarioEntry | string>;
@@ -25,6 +26,8 @@ export function getScenario(id: string): ScenarioInfo | undefined {
   const e = scenarios[key];
   if (!e || typeof e !== 'object') return undefined;
   const info: ScenarioInfo = { id: key, description: e.description, saleType: e.saleType };
+  const live = getSaleType(e.saleType)?.liveSaleType;
+  if (live) info.liveSaleType = live;
   if (e.note) info.note = e.note;
   return info;
 }

@@ -1,0 +1,7 @@
+{
+  "fault": {
+    "code": 900901,
+    "message": "Invalid Credentials",
+    "description": "Invalid Credentials. Make sure you have provided the correct security credentials"
+  }
+}

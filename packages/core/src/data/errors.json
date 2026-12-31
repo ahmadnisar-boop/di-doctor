@@ -1,5 +1,5 @@
 {
-  "_comment": "Explanations of FBR DI error codes in our own words. Sales codes: spec v1.12 §7. Purchase codes: §8 (purchase invoices are outside DI Doctor's validation scope; explanations only). Technical guidance, not tax advice.",
+  "_comment": "Explanations of FBR DI error codes in our own words. Sales codes: spec v1.12 §7. Purchase codes: §8 (purchase invoices are outside DI Doctor's validation scope; explanations only). Technical guidance, not tax advice. Entries with basis \"observed\" are codes returned by the live API but missing from spec v1.12 (see docs/live-behaviour.md); liveWording notes where live text differs from §7.",
   "0001": {
     "title": "Seller is not registered for sales tax",
     "meaning": "FBR looked up the seller's number and found no active sales tax registration.",
@@ -73,7 +73,8 @@
     "fix": "Copy the sale type exactly from the scenario table and make sure it fits the seller's business activity. Run `di-doctor scenarios` to see the expected sale type for each scenario.",
     "side": "sale",
     "specRef": "spec v1.12 §7 (0007), §9",
-    "relatedScenarios": ["SN001", "SN002", "SN005", "SN008"]
+    "relatedScenarios": ["SN001", "SN002", "SN005", "SN008"],
+    "liveWording": "Live responses usually say the provided sale type is not valid, rather than naming a wrong sale type for the invoice."
   },
   "0008": {
     "title": "Sales tax withheld at source has an unexpected value",
@@ -141,7 +142,8 @@
     "fieldsToCheck": ["items[].saleType"],
     "fix": "Send one of FBR's official sale type strings on every item. The sandbox scenario table lists the expected sale type for each scenario.",
     "side": "sale",
-    "specRef": "spec v1.12 §7 (0013), §5.5"
+    "specRef": "spec v1.12 §7 (0013), §5.5",
+    "liveWording": "Live wording differs from the spec table; it refers to the sale type that was provided."
   },
   "0018": {
     "title": "Sales tax (or FED in sales-tax mode) is missing",
@@ -159,7 +161,8 @@
     "fieldsToCheck": ["items[].hsCode"],
     "fix": "Send the HS code for every item, in the form FBR uses in its item list (for example 0101.2100).",
     "side": "sale",
-    "specRef": "spec v1.12 §7 (0019), §5.3"
+    "specRef": "spec v1.12 §7 (0019), §5.3",
+    "liveWording": "Live responses report an invalid HS code at a given item, not only an empty one."
   },
   "0020": {
     "title": "Rate is missing",
@@ -636,15 +639,17 @@
   },
   "0091": {
     "title": "Extra tax must be empty",
-    "meaning": "FBR rejected a non-zero extraTax for this kind of sale. The spec does not say which sale types allow extra tax.",
+    "meaning": "FBR rejected the extraTax value for this kind of sale. The spec does not say when extra tax is allowed. Live sandbox runs show that on reduced-rate lines FBR wants extraTax as an empty string and rejects 0.",
     "commonCauses": [
+      "extraTax sent as 0 on a \"Goods at Reduced Rate\" line (live FBR expects \"\")",
       "extraTax filled in on a sale type that does not support it",
       "ERP copying furtherTax into extraTax"
     ],
     "fieldsToCheck": ["items[].extraTax", "items[].saleType"],
-    "fix": "Send extraTax as 0 (or omit it) unless you know this sale type requires it.",
+    "fix": "On reduced-rate lines send \"extraTax\": \"\" (an empty string). Elsewhere, leave extra tax empty unless you know this sale type requires it. Run `di-doctor validate` to see the I14 advisory.",
     "side": "sale",
-    "specRef": "spec v1.12 §7 (0091)"
+    "specRef": "spec v1.12 §7 (0091)",
+    "liveWording": "Live responses word this as extra tax being provided on a reduced-rate sale, not as \"must be empty\"."
   },
   "0092": {
     "title": "Purchase type is missing or invalid",
@@ -765,7 +770,8 @@
     "fieldsToCheck": ["items[].salesTaxApplicable", "items[].valueSalesExcludingST", "items[].rate"],
     "fix": "Recalculate salesTaxApplicable per line as valueSalesExcludingST multiplied by the percentage in rate, rounded to two decimals.",
     "side": "sale",
-    "specRef": "spec v1.12 §7 (0104)"
+    "specRef": "spec v1.12 §7 (0104)",
+    "liveWording": "Live responses describe a mismatch between the provided and the calculated sales tax amount and ask you to check the sale value used."
   },
   "0105": {
     "title": "Quantity-based tax is incorrect",
@@ -1070,5 +1076,92 @@
     "fix": "Check the buyer number is digits only and of the right length. In sandbox, use the buyer details FBR provided for testing.",
     "side": "sale",
     "specRef": "spec v1.12 §7 (0402)"
+  },
+  "0204": {
+    "title": "Sale type does not match the sandbox scenario",
+    "meaning": "In sandbox, each scenarioId expects one sale type (spec §9). The line's saleType is a different one. This code is returned by the live sandbox but is not listed in spec v1.12.",
+    "commonCauses": [
+      "saleType copied from another scenario",
+      "Several sale types mixed in one sandbox invoice (one scenarioId covers one sale type)",
+      "SN024 sale type written with \"(I)\" instead of the \"(|)\" printed in the spec"
+    ],
+    "fieldsToCheck": ["items[].saleType", "scenarioId"],
+    "fix": "Use the sale type that the scenario expects, spelled exactly. `di-doctor scenarios` shows it, and `di-doctor validate --env sandbox` flags the mismatch (rule I08).",
+    "side": "sale",
+    "specRef": "not in spec v1.12 (observed); related: §9",
+    "relatedScenarios": ["SN016", "SN024"],
+    "basis": "observed",
+    "source": "https://github.com/ahmadnisar-boop/di-doctor/blob/main/docs/live-behaviour.md#live-only-error-codes"
+  },
+  "0205": {
+    "title": "Scenario not valid for an unregistered buyer",
+    "meaning": "The sandbox scenario you chose is meant for registered buyers, but FBR does not find the buyer's number on its active registered list. Returned by the live sandbox; not listed in spec v1.12.",
+    "commonCauses": [
+      "buyerNTNCNIC is not an active sales tax registration",
+      "Using a registered-buyer scenario (for example SN001) with an unregistered buyer"
+    ],
+    "fieldsToCheck": ["buyerNTNCNIC", "buyerRegistrationType", "scenarioId"],
+    "fix": "Check the buyer's registration status, and use the scenario that matches it (for example SN002 for unregistered buyers).",
+    "side": "sale",
+    "specRef": "not in spec v1.12 (observed); related: §9, §5.12",
+    "relatedScenarios": ["SN001", "SN002"],
+    "basis": "observed",
+    "source": "https://github.com/ahmadnisar-boop/di-doctor/blob/main/docs/live-behaviour.md#live-only-error-codes"
+  },
+  "0065": {
+    "title": "Sale type not allowed for a steel-sector seller",
+    "meaning": "FBR refused this sale type because the seller is registered in the steel sector. Seen with Processing/Conversion of Goods. Returned by the live API; not listed in spec v1.12.",
+    "commonCauses": ["Steel-sector seller using a sale type reserved for other sectors"],
+    "fieldsToCheck": ["items[].saleType"],
+    "fix": "Check which sale types FBR allows for the seller's sector; the steel sector has its own (spec §10 and error 0101). Which one applies is a tax question.",
+    "side": "sale",
+    "specRef": "not in spec v1.12 (observed); related: §7 (0101), §10",
+    "relatedScenarios": ["SN003", "SN011", "SN016"],
+    "basis": "observed",
+    "source": "https://github.com/ahmadnisar-boop/di-doctor/blob/main/docs/live-behaviour.md#live-only-error-codes"
+  },
+  "900901": {
+    "title": "API gateway: invalid credentials",
+    "meaning": "The gateway in front of the DI API rejected the security token before the invoice reached FBR. Not an FBR validation error and not in spec v1.12.",
+    "commonCauses": [
+      "Token mistyped, expired or revoked",
+      "Sandbox token used against production or the other way round",
+      "Missing \"Bearer \" prefix in the Authorization header"
+    ],
+    "fieldsToCheck": ["Authorization header"],
+    "fix": "Send \"Authorization: Bearer <token>\" with the token issued for this environment. Ask PRAL for a new token if it expired.",
+    "side": "unknown",
+    "specRef": "not in spec v1.12 (observed); related: §3.1",
+    "basis": "observed",
+    "source": "https://github.com/ahmadnisar-boop/di-doctor/blob/main/docs/live-behaviour.md#undocumented-response-shapes"
+  },
+  "900908": {
+    "title": "API gateway: resource forbidden",
+    "meaning": "The gateway refused access to the endpoint. The request did not reach FBR's validation. Not in spec v1.12.",
+    "commonCauses": [
+      "Calling IP address not whitelisted for this token",
+      "Token not authorised for this endpoint or environment"
+    ],
+    "fieldsToCheck": ["Calling server's public IP", "Endpoint URL"],
+    "fix": "Ask PRAL to whitelist the public IP of the server that calls the API, and check that the URL matches the environment.",
+    "side": "unknown",
+    "specRef": "not in spec v1.12 (observed); related: §3.1",
+    "basis": "observed",
+    "source": "https://github.com/ahmadnisar-boop/di-doctor/blob/main/docs/live-behaviour.md#undocumented-response-shapes"
+  },
+  "03": {
+    "title": "Request JSON could not be parsed",
+    "meaning": "FBR answered with {\"Code\":\"03\"} because it could not read the request body as JSON. Not in spec v1.12.",
+    "commonCauses": [
+      "Serializer escaping characters as \\u sequences",
+      "Trailing commas or other non-standard JSON",
+      "Wrong Content-Type header"
+    ],
+    "fieldsToCheck": ["Request body", "Content-Type header"],
+    "fix": "Send plain UTF-8 JSON with Content-Type: application/json, without \\u escapes for ordinary characters. Validate the payload locally with `di-doctor validate` first.",
+    "side": "unknown",
+    "specRef": "not in spec v1.12 (observed)",
+    "basis": "observed",
+    "source": "https://github.com/ahmadnisar-boop/di-doctor/blob/main/docs/live-behaviour.md#undocumented-response-shapes"
   }
 }

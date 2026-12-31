@@ -4,6 +4,33 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+Live FBR behaviour that spec v1.12 does not state is now reported as **advisories**: warnings marked `basis: "observed"` with a link to the evidence in [`docs/live-behaviour.md`](docs/live-behaviour.md). They never fail an invoice unless you pass `--strict`.
+
+### Added
+
+- `validate --strict` (`ValidateOptions.strict`, MCP `strict`): warnings count as failures. `ValidationResult.ok` drives the exit code.
+- `Finding.basis` and `Finding.source`.
+- Rule I14: `extraTax` must be `""` on reduced-rate lines (live 0091 / 0300).
+- Rule I07 now also flags a rate other than 18%, or "Exempt", with no SRO schedule (live 0077).
+- `check-response` recognises API-gateway faults (900901, 900908), the `{"Code":"03"}` malformed-request body, empty bodies (gzip hint) and HTTP 404, and treats item `invoiceNo: 0` as no number.
+- `parseResponseText()` reads strict JSON and, with a warning, JSON with trailing commas. Used by the CLI and the MCP tool.
+- `explain` knows 0204, 0205 and 0065 (returned live, missing from §7), and 900901, 900908 and 03. Codes whose live wording differs from §7 carry a note.
+- `scenarios` shows the sale-type spelling accepted live where it differs from §9.
+- Docs: [`live-behaviour.md`](docs/live-behaviour.md), [`whats-changed-since-v1.12.md`](docs/whats-changed-since-v1.12.md), and new rows 23–29 in `spec-traps.md`.
+
+### Changed
+
+- **Default tax tolerance is now ±0.01 PKR (was ±1.00).** Live FBR rejected sales tax rounded to whole rupees. Tax is rounded half-up to 2 decimals without floating-point drift (33.125 → 33.13). `--tolerance` still overrides.
+- I08: a sale type that matches the scenario only when casing or spacing is ignored is now an advisory (it passed before). A real mismatch still fails and now carries error code 0204.
+- I07 (SRO schedule without serial) is now an advisory with code 0078 and a source.
+- H01 gives a specific explanation for `"Credit Note"`, which the API does not accept.
+- The invoice schema accepts `extraTax: ""`, and the response schema accepts item `invoiceNo: 0`.
+
+### Fixed
+
+- I02 and the 0091 explanation told users to send `extraTax: 0`. On reduced-rate lines FBR rejects that.
+- The spec link in every output footer and in the issue templates returned 404. It now points at the official v1.12 PDF.
+
 ## [0.1.3] - 2026-12-31
 
 ### Security

@@ -9,6 +9,7 @@ import {
   SPEC_URL,
   RULES,
   checkResponse,
+  parseResponseText,
   validateInvoice,
   explainCode,
   explainResponse,
@@ -48,6 +49,23 @@ function readJson(file: string): unknown {
     console.error(`File is not valid JSON: ${file}\n${(e as Error).message}`);
     process.exit(EXIT_USAGE);
   }
+}
+
+/** Reads a response body leniently: empty bodies and trailing commas are things FBR really sends. */
+function readResponse(file: string): { value: unknown; warnings: string[] } {
+  let text: string;
+  try {
+    text = file === '-' ? readFileSync(0, 'utf8') : readFileSync(file, 'utf8');
+  } catch {
+    console.error(file === '-' ? 'Cannot read the response from stdin.' : `Cannot read file: ${file}`);
+    process.exit(EXIT_USAGE);
+  }
+  const parsed = parseResponseText(text);
+  if (!parsed.ok) {
+    console.error(`${parsed.error} (${file})`);
+    process.exit(EXIT_USAGE);
+  }
+  return { value: parsed.value, warnings: parsed.warnings };
 }
 
 const footer = () => dim(`Checked against spec v${SPEC_VERSION}. Not tax advice. ${SPEC_URL}`);
@@ -91,6 +109,10 @@ function printFindings(
       console.log(
         `${mark} ${f.path}  ${dim(`(${f.ruleId}, ${f.specRef}${f.errorCode ? `, FBR code ${f.errorCode}` : ''})`)}`,
       );
+      if (f.basis === 'observed')
+        console.log(
+          `  ${yellow(`Known FBR behaviour, not in spec v${SPEC_VERSION}`)}${f.source ? dim(` (${f.source})`) : ''}`,
+        );
       console.log(`  Problem: ${f.message}`);
       if (f.fix) console.log(`  Fix:     ${f.fix}`);
     } else if (verbose) {
@@ -126,7 +148,12 @@ function printExplanation(e: ErrorExplanation): void {
   if (e.fieldsToCheck.length) console.log(`  Check fields:   ${e.fieldsToCheck.join(', ')}`);
   console.log(`  How to fix:     ${e.fix}`);
   if (e.relatedScenarios?.length) console.log(`  Scenarios:      ${e.relatedScenarios.join(', ')}`);
+  if (e.liveWording) console.log(`  Live wording:   ${e.liveWording} Match on the code, not the text.`);
   console.log(`  Reference:      ${e.specRef}`);
+  if (e.basis === 'observed')
+    console.log(
+      `  ${yellow(`Not in spec v${SPEC_VERSION}; seen in live FBR responses.`)}${e.source ? dim(` ${e.source}`) : ''}`,
+    );
 }
 
 const program = new Command();
@@ -157,7 +184,9 @@ program
   })
   .action((file: string, o: { httpStatus?: number }) => {
     const opts = o.httpStatus !== undefined ? { httpStatus: o.httpStatus } : {};
-    const r = checkResponse(readJson(file), opts);
+    const body = readResponse(file);
+    const r = checkResponse(body.value, opts);
+    r.warnings.unshift(...body.warnings);
     if (program.opts()['json']) console.log(JSON.stringify(r, null, 2));
     else printResponse(r);
     process.exitCode = r.overall === 'valid' ? EXIT_OK : EXIT_FAIL;
@@ -171,24 +200,35 @@ program
     if (v !== 'sandbox' && v !== 'production') throw new InvalidArgumentError('must be "sandbox" or "production"');
     return v;
   })
-  .option('--tolerance <pkr>', 'allowed sales-tax rounding difference in PKR (default 1.00)', (v: string) => {
+  .option('--tolerance <pkr>', 'allowed sales-tax rounding difference in PKR (default 0.01)', (v: string) => {
     const n = Number(v);
     if (!Number.isFinite(n) || n < 0) throw new InvalidArgumentError('must be a non-negative number');
     return n;
   })
   .option('--activity <name>', 'seller business activity (enables the scenario-applicability check, spec §10)')
   .option('--sector <name>', 'seller sector')
+  .option('--strict', 'exit 1 on warnings too, including advisories about known FBR behaviour')
   .action(
-    (file: string, o: { env: 'sandbox' | 'production'; tolerance?: number; activity?: string; sector?: string }) => {
+    (
+      file: string,
+      o: {
+        env: 'sandbox' | 'production';
+        tolerance?: number;
+        activity?: string;
+        sector?: string;
+        strict?: boolean;
+      },
+    ) => {
       const r = validateInvoice(readJson(file), {
         environment: o.env,
+        ...(o.strict ? { strict: true } : {}),
         ...(o.tolerance !== undefined ? { taxTolerance: o.tolerance } : {}),
         ...(o.activity !== undefined ? { activity: o.activity } : {}),
         ...(o.sector !== undefined ? { sector: o.sector } : {}),
       });
       if (program.opts()['json']) console.log(JSON.stringify(r, null, 2));
       else printFindings(r.findings, r.summary, Boolean(program.opts()['verbose']));
-      process.exitCode = r.summary.fail > 0 ? EXIT_FAIL : EXIT_OK;
+      process.exitCode = r.ok ? EXIT_OK : EXIT_FAIL;
     },
   );
 
@@ -230,7 +270,10 @@ program
     if (program.opts()['json']) console.log(JSON.stringify(r, null, 2));
     else {
       console.log(`${bold(`${r.activity} / ${r.sector}`)}: ${r.scenarios.length} scenario(s)`);
-      for (const s of r.scenarios) console.log(`  ${bold(s.id)}  ${s.description}\n         sale type: ${s.saleType}`);
+      for (const s of r.scenarios)
+        console.log(
+          `  ${bold(s.id)}  ${s.description}\n         sale type: ${s.saleType}${s.liveSaleType ? dim(`  (accepted live as "${s.liveSaleType}")`) : ''}`,
+        );
       for (const n of r.notes) console.log(`${yellow('!')} ${n}`);
       console.log(footer());
     }
@@ -262,7 +305,7 @@ program
   .option('--strict-shape', 'omit the _simulator metadata so the body is exactly FBR-shaped')
   .option('--activity <name>', 'seller business activity (enables the scenario-applicability check)')
   .option('--sector <name>', 'seller sector')
-  .option('--tolerance <pkr>', 'allowed sales-tax rounding difference in PKR (default 1.00)', numParser('tolerance'))
+  .option('--tolerance <pkr>', 'allowed sales-tax rounding difference in PKR (default 0.01)', numParser('tolerance'))
   .action(
     (
       file: string,
@@ -315,7 +358,7 @@ program
   .option('--strict-shape', 'omit the _simulator metadata from bodies')
   .option('--activity <name>', 'seller business activity (enables the scenario-applicability check)')
   .option('--sector <name>', 'seller sector')
-  .option('--tolerance <pkr>', 'allowed sales-tax rounding difference in PKR (default 1.00)', numParser('tolerance'))
+  .option('--tolerance <pkr>', 'allowed sales-tax rounding difference in PKR (default 0.01)', numParser('tolerance'))
   .action(
     async (o: {
       port?: number;
@@ -419,13 +462,15 @@ program
 program
   .command('codes')
   .description('List every FBR error code DI Doctor can explain.')
-  .option('--side <side>', 'sale | purchase | all', 'all')
+  .option('--side <side>', 'sale | purchase | gateway | all', 'all')
   .action((o: { side: string }) => {
     const list = listErrorCodes().filter((c) => o.side === 'all' || c.side === o.side);
     if (program.opts()['json']) console.log(JSON.stringify(list, null, 2));
     else {
       for (const c of list)
-        console.log(`${bold(c.code)}  ${c.title}${c.side === 'purchase' ? dim('  (purchase)') : ''}`);
+        console.log(
+          `${bold(c.code)}  ${c.title}${c.side !== 'sale' ? dim(`  (${c.side})`) : ''}${c.observed ? yellow('  (not in spec, seen live)') : ''}`,
+        );
       console.log(dim(`${list.length} codes. Run \`di-doctor explain <code>\` for details.`));
       console.log(footer());
     }

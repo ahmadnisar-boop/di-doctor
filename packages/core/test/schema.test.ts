@@ -48,9 +48,15 @@ describe('response.schema.json', () => {
     'invalid-header-null-statuses.json',
     'invalid-misleading-header.json',
     'valid-header-failed-item.json',
+    'live-item-error-01.json',
   ];
   for (const file of accepted)
     it(`${file} is accepted`, () => expect(responseSchema(fixture(`responses/${file}`))).toBe(true));
-  for (const file of ['unknown-shape.json', 'inner-only.json'])
+  for (const file of [
+    'unknown-shape.json',
+    'inner-only.json',
+    'gateway-fault-900901.json',
+    'malformed-request-code-03.json',
+  ])
     it(`${file} is rejected`, () => expect(responseSchema(fixture(`responses/${file}`))).toBe(false));
 });

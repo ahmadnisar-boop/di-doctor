@@ -30,7 +30,10 @@
               "itemSNo": { "type": "string" },
               "statusCode": { "type": "string", "enum": ["00", "01"] },
               "status": { "type": "string" },
-              "invoiceNo": { "type": ["string", "null"] },
+              "invoiceNo": {
+                "anyOf": [{ "type": ["string", "null"] }, { "const": 0 }],
+                "description": "null in the spec samples; live responses send 0 for rejected items."
+              },
               "errorCode": { "type": ["string", "null"] },
               "error": { "type": ["string", "null"] }
             }

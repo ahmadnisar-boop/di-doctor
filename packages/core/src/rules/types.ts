@@ -22,5 +22,7 @@ export interface Rule {
   level: 'header' | 'item';
   /** Default FBR error code for failures of this rule, when the spec documents one. Findings may override per case. */
   errorCode?: string;
+  /** "observed" for advisory rules based on live FBR behaviour (docs/live-behaviour.md). Default "spec". */
+  basis?: 'spec' | 'observed';
   check(ctx: RuleContext): Finding[];
 }

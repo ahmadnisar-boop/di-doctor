@@ -32,6 +32,23 @@ export function findings(rule: Pick<Rule, 'id' | 'title' | 'specRef' | 'errorCod
       if (code && f.severity === 'error') f.errorCode = code;
       return f;
     },
+    /** Advisory: live FBR behaviour not stated in spec v1.12. Always a warning; never decides the exit code unless strict. */
+    advise: (path: string, message: string, fix: string, source: string, errorCode?: string): Finding => {
+      const f: Finding = {
+        ...base,
+        verdict: 'fail',
+        severity: 'warning',
+        path,
+        message,
+        fix,
+        specRef: rule.specRef,
+        basis: 'observed',
+        source,
+      };
+      const code = errorCode ?? rule.errorCode;
+      if (code) f.errorCode = code;
+      return f;
+    },
     cannotVerify: (path: string, message: string, reason: string, specRef = rule.specRef): Finding => ({
       ...base,
       verdict: 'cannot-verify',
@@ -203,4 +220,8 @@ export const DECIMAL_FIELDS = {
 export const INVOICE_TYPES = ['Sale Invoice', 'Debit Note'] as const;
 export const REGISTRATION_TYPES = ['Registered', 'Unregistered'] as const;
 export const SCENARIO_ID = /^SN0(0[1-9]|1\d|2[0-8])$/; // SN001–SN028, spec v1.12 §9
-export const DEFAULT_TAX_TOLERANCE = 1.0;
+/** Live FBR rejected sales tax rounded to whole rupees and accepted half-up rounding to 2 decimals (docs/live-behaviour.md). */
+export const DEFAULT_TAX_TOLERANCE = 0.01;
+/** Evidence for observed rules lives in docs/live-behaviour.md; `live('anchor')` links to one entry. */
+export const live = (anchor: string): string =>
+  `https://github.com/ahmadnisar-boop/di-doctor/blob/main/docs/live-behaviour.md#${anchor}`;

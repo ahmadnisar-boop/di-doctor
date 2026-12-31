@@ -42,6 +42,21 @@ describe('CLI', () => {
     const parsed = JSON.parse(r.out) as { summary: { fail: number } };
     expect(parsed.summary.fail).toBe(0);
   });
+  it('validate: advisories are labelled and exit 0; --strict exits 1', () => {
+    const plain = cli('validate', 'fixtures/invoices/sro-without-serial.json', '--env', 'sandbox');
+    expect(plain.code).toBe(0);
+    expect(plain.out).toMatch(/Known FBR behaviour, not in spec v1\.12/);
+    expect(plain.out).toMatch(/I14/);
+    expect(cli('validate', 'fixtures/invoices/sro-without-serial.json', '--env', 'sandbox', '--strict').code).toBe(1);
+    expect(cli('validate', 'fixtures/invoices/valid-sandbox-sn001.json', '--env', 'sandbox', '--strict').code).toBe(0);
+  });
+  it('check-response reads a body with trailing commas and warns', () => {
+    const r = cli('check-response', 'fixtures/responses/trailing-commas.txt');
+    expect(r.code).toBe(0);
+    expect(r.out).toMatch(/trailing commas/);
+  });
+  it('explain marks observed codes', () =>
+    expect(cli('explain', '0204').out).toMatch(/Not in spec v1\.12; seen in live/));
   it('validate: bad --env exits 2', () => {
     expect(cli('validate', 'fixtures/invoices/valid-sandbox-sn001.json', '--env', 'live').code).toBe(2);
   });
@@ -99,8 +114,8 @@ describe('CLI: simulate, stdin, rules, codes', () => {
     expect(r.out).toMatch(/I13/);
     expect(cli('rules', '--markdown').out).toMatch(/^\| ID \| Level \| Rule \| Spec \| Code \|/m);
   });
-  it('codes lists 108 codes', () => {
-    expect(cli('codes').out).toMatch(/108 codes/);
+  it('codes lists 114 codes', () => {
+    expect(cli('codes').out).toMatch(/114 codes/);
     expect(cli('codes', '--side', 'purchase').out).toMatch(/22 codes/);
   });
 });

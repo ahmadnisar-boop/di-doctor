@@ -30,6 +30,17 @@ export const h01InvoiceType: Rule = {
         ),
       ];
     }
+    // §5.2 lists only Sale Invoice and Debit Note. §7 has credit-note codes (0036, 0037, 0064, 0068, 0071), but live
+    // FBR rejects invoiceType "Credit Note" with 0003 (docs/live-behaviour.md).
+    if (v.trim().toLowerCase() === 'credit note') {
+      return [
+        f.fail(
+          'invoiceType',
+          'invoiceType "Credit Note" is not a document type the DI API accepts (spec §5.2 lists only "Sale Invoice" and "Debit Note"; live FBR answers 0003).',
+          'Use "Sale Invoice" or "Debit Note" only. A Debit Note needs invoiceRefNo set to the original FBR invoice number. Which adjustment document applies to your case is a tax question.',
+        ),
+      ];
+    }
     return [
       f.fail(
         'invoiceType',

@@ -74,7 +74,7 @@ export const i04TaxMath: Rule = {
     const tol = options.taxTolerance ?? DEFAULT_TAX_TOLERANCE;
     const expected = round2((value * pct) / 100);
     const diff = Math.abs(tax - expected);
-    if (diff <= tol)
+    if (diff <= tol + 1e-9)
       return [
         f.pass(
           p('salesTaxApplicable'),
@@ -85,7 +85,7 @@ export const i04TaxMath: Rule = {
       f.fail(
         p('salesTaxApplicable'),
         `salesTaxApplicable ${tax.toFixed(2)} does not match ${pct}% of ${value.toFixed(2)} (expected ${expected.toFixed(2)}, difference ${diff.toFixed(2)}).`,
-        'Recalculate sales tax per line as valueSalesExcludingST × rate, rounded to 2 decimals.',
+        'Recalculate sales tax per line as valueSalesExcludingST × rate, rounded half-up to 2 decimals. Live FBR has rejected tax rounded to whole rupees.',
       ),
     ];
   },

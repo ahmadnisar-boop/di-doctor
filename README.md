@@ -18,6 +18,8 @@ Everything is derived from the official _Technical Specification for DI API_ v1.
 | `fail`          | The spec's rule is broken. `error` failures would be rejected by FBR; `warning` failures are likely mistakes the spec does not explicitly forbid.                        |
 | `cannot-verify` | The spec mentions a rule but checking it needs data we don't have offline (FBR reference APIs, your taxpayer profile, the original invoice). The reason is always given. |
 
+Some things the live FBR API enforces are not written in the spec, for example `extraTax` must be `""` on reduced-rate lines. DI Doctor reports these as **advisories**: warnings labelled _known FBR behaviour, not in spec v1.12_, with a link to the evidence in [`docs/live-behaviour.md`](docs/live-behaviour.md). Warnings never change the exit code unless you pass `--strict`.
+
 ## Install
 
 ```sh
@@ -117,6 +119,8 @@ The simulator enforces exactly the rules documented in the spec: field presence 
 
 - [`docs/rules.md`](docs/rules.md): every rule, generated from the code.
 - [`docs/spec-traps.md`](docs/spec-traps.md): inconsistencies we found in the official document and how DI Doctor handles each.
+- [`docs/live-behaviour.md`](docs/live-behaviour.md): live FBR behaviour the spec does not state, with evidence; the basis for advisories.
+- [`docs/whats-changed-since-v1.12.md`](docs/whats-changed-since-v1.12.md): 2026 changes around the API (72-hour edit window, Finance Act 2026, federal excise fields).
 
 ## Privacy
 

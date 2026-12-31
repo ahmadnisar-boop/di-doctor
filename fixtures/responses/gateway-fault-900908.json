@@ -1,0 +1,7 @@
+{
+  "fault": {
+    "code": 900908,
+    "message": "Resource forbidden ",
+    "description": "Access failure for API: /di_data/v1/di, version: v1"
+  }
+}
