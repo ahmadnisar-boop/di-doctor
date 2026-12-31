@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Security
+
+- `@modelcontextprotocol/sdk` raised to `^1.32.3` and the lockfile refreshed, so its transitive `cross-spawn` (Windows command and argument injection advisories) and `hono` (low-severity advisory) resolve to patched versions. DI Doctor only runs the SDK as a stdio server, so practical exposure was low.
+- Development tooling: the `minimatch` override raised to `^11.0.25` to clear newer advisories in the 11.x line (used by ESLint only, never shipped).
+- `pnpm audit` now reports no known vulnerabilities.
+
 ## [0.1.2] - 2026-11-16
 
 ### Fixed
