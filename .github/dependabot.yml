@@ -13,6 +13,9 @@ updates:
       # 5.1.x has a reporter crash on Node 24 that hides failure details; stay on 5.0.x until fixed upstream.
       - dependency-name: vitest
         versions: ['5.1.x']
+      # 7.x (native compiler) has no compiler API, which tsup's declaration build and typescript-eslint need.
+      - dependency-name: typescript
+        versions: ['>=7.0.0']
   - package-ecosystem: github-actions
     directory: /
     schedule:
