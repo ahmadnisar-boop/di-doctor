@@ -32,6 +32,8 @@ It **cannot** check anything that depends on FBR's own data:
 | Valid, `post` endpoint                                                        | `invoiceNumber`, `dated`, per-item `invoiceNo` = `<invoiceNumber>-<n>`                                                                    | §4.1.3 |
 | Valid, `validate` endpoint                                                    | no `invoiceNumber`; `errorCode: null` on header and items                                                                                 | §4.2.3 |
 
+- Item-level failures copy the spec's §4.1.5 sample on purpose, top-level `"00"` included, so integrations handle that trap. Live FBR answers item errors with a top-level `"01"` / "Invalid" and `invoiceNo: 0` on rejected items ([live-behaviour.md](live-behaviour.md#undocumented-response-shapes)); `check-response` reads both.
+- Advisories (warnings about observed FBR behaviour) never change a simulated response; only spec `error` findings do.
 - The first failing rule (in registry order) supplies the code and message. FBR's own ordering is not documented.
 - The invoice number is `<sellerNTNCNIC>DI<milliseconds>`: 22 characters for a 7-digit NTN, 28 for a 13-digit CNIC, consistent with the lengths the spec gives for `invoiceRefNo`.
 - `dated` is formatted in Pakistan Standard Time (UTC+5) like the spec samples.

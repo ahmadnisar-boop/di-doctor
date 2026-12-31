@@ -305,7 +305,7 @@ program
   .option('--strict-shape', 'omit the _simulator metadata so the body is exactly FBR-shaped')
   .option('--activity <name>', 'seller business activity (enables the scenario-applicability check)')
   .option('--sector <name>', 'seller sector')
-  .option('--tolerance <pkr>', 'allowed sales-tax rounding difference in PKR (default 1.00)', numParser('tolerance'))
+  .option('--tolerance <pkr>', 'allowed sales-tax rounding difference in PKR (default 0.01)', numParser('tolerance'))
   .action(
     (
       file: string,
@@ -358,7 +358,7 @@ program
   .option('--strict-shape', 'omit the _simulator metadata from bodies')
   .option('--activity <name>', 'seller business activity (enables the scenario-applicability check)')
   .option('--sector <name>', 'seller sector')
-  .option('--tolerance <pkr>', 'allowed sales-tax rounding difference in PKR (default 1.00)', numParser('tolerance'))
+  .option('--tolerance <pkr>', 'allowed sales-tax rounding difference in PKR (default 0.01)', numParser('tolerance'))
   .action(
     async (o: {
       port?: number;

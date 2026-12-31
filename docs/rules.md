@@ -28,10 +28,11 @@ Every rule returns `pass`, `fail` or `cannot-verify`. Failures are `error` (exit
 | I04 | item | salesTaxApplicable matches valueSalesExcludingST × rate (simple-percentage sale types only) | §7 (0104, 0102, 0103, 0105), §5.8 | 0104 |
 | I05 | item | salesTaxWithheldAtSource is 0 or equal to salesTaxApplicable | §7 (0008, 0050) | 0008 |
 | I06 | item | 5% rate is not used when valueSalesExcludingST is above 20,000 | §7 (0079) | 0079 |
-| I07 | item | sroItemSerialNo accompanies sroScheduleNo | §7 (0077, 0078), §5.10 |  |
-| I08 | item | saleType matches the sandbox scenario | §9 |  |
+| I07 | item | SRO schedule and item serial are present where FBR expects them (observed FBR behaviour) | §7 (0077, 0078), §5.7, §5.10 |  |
+| I08 | item | saleType matches the sandbox scenario | §9 | 0204 |
 | I09 | item | hsCode ↔ saleType ↔ rate ↔ uoM ↔ SRO consistency (needs FBR reference APIs) | §5.8, §5.9, §5.10, §7 (0052, 0099) |  |
 | I10 | item | No unknown or misspelled item fields | §4.1.1, §4.1.2 |  |
 | I11 | item | saleType is one of the sale types listed in the spec | §9, §5.5, §7 (0013) |  |
 | I12 | item | totalValues consistency (no formula in the spec) | §4.1.2, §7 (0085) |  |
 | I13 | item | Sale-type-specific FBR restrictions (steel, cotton ginners, electricity units, petroleum levy, FED, Third Schedule, potassium chlorate) | §7 (0050, 0056, 0077, 0087, 0089, 0096, 0098, 0100, 0101, 0102, 0103) |  |
+| I14 | item | extraTax is "" on reduced-rate lines (observed FBR behaviour) | §7 (0091, 0300) | 0091 |
