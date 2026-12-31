@@ -70,7 +70,7 @@ export function createDiDoctorServer(): McpServer {
     {
       title: 'Validate an invoice payload offline',
       description:
-        'Run every documented pre-flight rule on an invoice JSON before sending it to FBR. Each finding has a rule id, verdict (pass / fail / cannot-verify), severity, path, message, fix and spec reference.',
+        'Run every documented pre-flight rule on an invoice JSON before sending it to FBR. Each finding has a rule id, verdict (pass / fail / cannot-verify), severity, path, message, fix and spec reference. Findings with basis "observed" are advisories: live FBR behaviour not stated in the spec, always warnings, with a source. "ok" is false when there are error-level failures (or any warning, with strict).',
       inputSchema: {
         invoice: jsonInput,
         environment,
@@ -78,7 +78,8 @@ export function createDiDoctorServer(): McpServer {
           .number()
           .min(0)
           .optional()
-          .describe('Allowed sales-tax rounding difference in PKR (default 1.00).'),
+          .describe('Allowed sales-tax rounding difference in PKR (default 0.01).'),
+        strict: z.boolean().optional().describe('Count warnings, including advisories, as failures in "ok".'),
         activity: z
           .string()
           .optional()
@@ -91,10 +92,11 @@ export function createDiDoctorServer(): McpServer {
           .describe(`Seller sector, one of: ${SECTORS.join(', ')}.`),
       },
     },
-    async ({ invoice, environment: env, taxTolerance, activity, sector }) =>
+    async ({ invoice, environment: env, taxTolerance, strict, activity, sector }) =>
       text(
         validateInvoice(parseJson(invoice), {
           environment: env,
+          ...(strict ? { strict: true } : {}),
           ...(taxTolerance !== undefined ? { taxTolerance } : {}),
           ...(activity !== undefined ? { activity } : {}),
           ...(sector !== undefined ? { sector } : {}),

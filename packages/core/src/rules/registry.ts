@@ -34,6 +34,7 @@ import { i10UnknownItemKeys } from './item/i10-unknown-keys.js';
 import { i11SaleTypeKnown } from './item/i11-sale-type-known.js';
 import { i12TotalValues } from './item/i12-total-values.js';
 import { i13SaleTypeRestrictions } from './item/i13-sale-type-restrictions.js';
+import { i14ExtraTaxReducedRate } from './item/i14-extra-tax-reduced-rate.js';
 
 export const RULES: readonly Rule[] = [
   h01InvoiceType,
@@ -65,6 +66,7 @@ export const RULES: readonly Rule[] = [
   i11SaleTypeKnown,
   i12TotalValues,
   i13SaleTypeRestrictions,
+  i14ExtraTaxReducedRate,
 ];
 
 const NOT_OBJECT: Rule = {

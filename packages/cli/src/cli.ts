@@ -91,6 +91,10 @@ function printFindings(
       console.log(
         `${mark} ${f.path}  ${dim(`(${f.ruleId}, ${f.specRef}${f.errorCode ? `, FBR code ${f.errorCode}` : ''})`)}`,
       );
+      if (f.basis === 'observed')
+        console.log(
+          `  ${yellow(`Known FBR behaviour, not in spec v${SPEC_VERSION}`)}${f.source ? dim(` (${f.source})`) : ''}`,
+        );
       console.log(`  Problem: ${f.message}`);
       if (f.fix) console.log(`  Fix:     ${f.fix}`);
     } else if (verbose) {
@@ -171,24 +175,35 @@ program
     if (v !== 'sandbox' && v !== 'production') throw new InvalidArgumentError('must be "sandbox" or "production"');
     return v;
   })
-  .option('--tolerance <pkr>', 'allowed sales-tax rounding difference in PKR (default 1.00)', (v: string) => {
+  .option('--tolerance <pkr>', 'allowed sales-tax rounding difference in PKR (default 0.01)', (v: string) => {
     const n = Number(v);
     if (!Number.isFinite(n) || n < 0) throw new InvalidArgumentError('must be a non-negative number');
     return n;
   })
   .option('--activity <name>', 'seller business activity (enables the scenario-applicability check, spec §10)')
   .option('--sector <name>', 'seller sector')
+  .option('--strict', 'exit 1 on warnings too, including advisories about known FBR behaviour')
   .action(
-    (file: string, o: { env: 'sandbox' | 'production'; tolerance?: number; activity?: string; sector?: string }) => {
+    (
+      file: string,
+      o: {
+        env: 'sandbox' | 'production';
+        tolerance?: number;
+        activity?: string;
+        sector?: string;
+        strict?: boolean;
+      },
+    ) => {
       const r = validateInvoice(readJson(file), {
         environment: o.env,
+        ...(o.strict ? { strict: true } : {}),
         ...(o.tolerance !== undefined ? { taxTolerance: o.tolerance } : {}),
         ...(o.activity !== undefined ? { activity: o.activity } : {}),
         ...(o.sector !== undefined ? { sector: o.sector } : {}),
       });
       if (program.opts()['json']) console.log(JSON.stringify(r, null, 2));
       else printFindings(r.findings, r.summary, Boolean(program.opts()['verbose']));
-      process.exitCode = r.summary.fail > 0 ? EXIT_FAIL : EXIT_OK;
+      process.exitCode = r.ok ? EXIT_OK : EXIT_FAIL;
     },
   );
 

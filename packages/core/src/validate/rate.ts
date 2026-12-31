@@ -10,4 +10,5 @@ export function parseSimpleRate(rate: unknown): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
-export const round2 = (n: number): number => Math.round(n * 100) / 100;
+/** Half-up to 2 decimals without binary drift: 33.125 → 33.13 (plain Math.round(n * 100) gives 33.12). */
+export const round2 = (n: number): number => Math.round(Number((n * 100).toFixed(6))) / 100;

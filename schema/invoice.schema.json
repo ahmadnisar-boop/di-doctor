@@ -192,7 +192,8 @@
           "description": "Must be 0 or equal to salesTaxApplicable (spec error 0008)."
         },
         "extraTax": {
-          "$ref": "#/$defs/amount"
+          "anyOf": [{ "$ref": "#/$defs/amount" }, { "const": "" }],
+          "description": "Spec v1.12 types this as an optional decimal. Live FBR expects the empty string \"\" on reduced-rate lines and rejects 0 there (error 0091); see docs/live-behaviour.md."
         },
         "furtherTax": {
           "$ref": "#/$defs/amount"

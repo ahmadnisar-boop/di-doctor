@@ -8,7 +8,9 @@ export { parseSimpleRate } from './rate.js';
 /** Offline pre-flight validation of a DI invoice payload. Pure: no I/O, no network. */
 export function validateInvoice(input: unknown, opts: ValidateOptions): ValidationResult {
   const findings = runRules(input, opts);
-  return { findings, summary: summarise(findings), specVersion: SPEC_VERSION };
+  const summary = summarise(findings);
+  const ok = summary.fail === 0 && (!opts.strict || summary.warnings === 0);
+  return { findings, summary, ok, specVersion: SPEC_VERSION };
 }
 
 export function summarise(findings: Finding[]): ValidationResult['summary'] {

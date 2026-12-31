@@ -8,7 +8,7 @@ describe('rule registry', () => {
     const ids = RULES.map((r) => r.id);
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids.filter((i) => i.startsWith('H'))).toHaveLength(16);
-    expect(ids.filter((i) => i.startsWith('I'))).toHaveLength(13);
+    expect(ids.filter((i) => i.startsWith('I'))).toHaveLength(14);
     for (const r of RULES) {
       expect(r.title.length).toBeGreaterThan(10);
       expect(r.specRef).toMatch(/^spec v1\.12 §/);

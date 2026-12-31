@@ -25,6 +25,11 @@ describe('validate: payload shape', () => {
 describe('H01 invoiceType', () => {
   it('pass', () => expect(verdicts(run(valid()), 'H01')).toEqual(['pass']));
   it('fail when missing', () => expect(verdicts(run({ ...valid(), invoiceType: '' }), 'H01')).toEqual(['fail']));
+  it('Credit Note gets a specific explanation', () => {
+    const f = errorsOf(run({ ...valid(), invoiceType: 'Credit Note' }), 'H01')[0];
+    expect(f?.message).toMatch(/not a document type the DI API accepts/);
+    expect(f?.fix).toMatch(/Debit Note/);
+  });
   it('fail on unknown value with code 0003, missing with 0011', () => {
     expect(errorsOf(run({ ...valid(), invoiceType: 'Credit Note' }), 'H01')[0]?.errorCode).toBe('0003');
     expect(errorsOf(run({ ...valid(), invoiceType: '' }), 'H01')[0]?.errorCode).toBe('0011');

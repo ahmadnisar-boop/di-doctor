@@ -47,6 +47,10 @@ describe('I02 decimal fields are numbers', () => {
     ).toEqual(['items[0].quantity', 'items[0].salesTaxApplicable']);
     expect(warningsOf(f, 'I02').map((x) => x.path)).toEqual(['items[0].discount']);
   });
+  it('extraTax "" is not flagged (accepted live; required on reduced-rate lines)', () =>
+    expect(verdicts(run(withItem({ extraTax: '' })), 'I02')).toEqual(['pass']));
+  it('other optional amounts as "" still warn', () =>
+    expect(warningsOf(run(withItem({ fedPayable: '' })), 'I02').map((x) => x.path)).toEqual(['items[0].fedPayable']));
   it('absent optional fields are fine', () => {
     const inv = valid();
     delete inv.items[0]!['discount'];
@@ -61,8 +65,16 @@ describe('I03 hsCode shape', () => {
 
 describe('I04 sales tax vs rate', () => {
   it('pass when exact', () => expect(verdicts(run(valid()), 'I04')).toEqual(['pass']));
-  it('pass within default tolerance of 1.00', () =>
-    expect(verdicts(run(withItem({ salesTaxApplicable: 180.9 })), 'I04')).toEqual(['pass']));
+  it('pass within the default tolerance of 0.01', () =>
+    expect(verdicts(run(withItem({ salesTaxApplicable: 180.01 })), 'I04')).toEqual(['pass']));
+  it('fail when rounded to whole rupees (0.50 off), which live FBR rejects', () =>
+    expect(verdicts(run(withItem({ valueSalesExcludingST: 1002.78, salesTaxApplicable: 181 })), 'I04')).toEqual([
+      'fail',
+    ]));
+  it('half-up rounding to 2 decimals passes (33.125 → 33.13)', () =>
+    expect(verdicts(run(withItem({ valueSalesExcludingST: 184.0277777, salesTaxApplicable: 33.13 })), 'I04')).toEqual([
+      'pass',
+    ]));
   it('fail outside tolerance with expected value in message', () => {
     const f = errorsOf(run(fixture('invoices/tax-mismatch.json')), 'I04')[0];
     expect(f?.path).toBe('items[0].salesTaxApplicable');
@@ -70,8 +82,8 @@ describe('I04 sales tax vs rate', () => {
   });
   it('tolerance is configurable', () => {
     expect(
-      verdicts(run(withItem({ salesTaxApplicable: 180.9 }), { environment: 'sandbox', taxTolerance: 0.5 }), 'I04'),
-    ).toEqual(['fail']);
+      verdicts(run(withItem({ salesTaxApplicable: 180.9 }), { environment: 'sandbox', taxTolerance: 1 }), 'I04'),
+    ).toEqual(['pass']);
   });
   it('cannot-verify for compound rates', () => {
     const f = byRule(run(fixture('invoices/complex-rate.json')), 'I04')[0];
@@ -178,20 +190,72 @@ describe('I06 5% above 20,000', () => {
   });
 });
 
-describe('I07 SRO schedule needs item serial', () => {
+describe('I07 SRO schedule and serial (advisory, observed)', () => {
   it('pass when both set', () =>
     expect(verdicts(run(withItem({ sroScheduleNo: 'SRO123', sroItemSerialNo: '9' })), 'I07')).toEqual(['pass']));
-  it('warning when serial missing', () =>
-    expect(warningsOf(run(fixture('invoices/sro-without-serial.json')), 'I07')).toHaveLength(1));
-  it('not evaluated when no schedule', () => expect(byRule(run(valid()), 'I07')).toHaveLength(0));
+  it('advisory 0078 when serial missing', () => {
+    const w = warningsOf(run(fixture('invoices/sro-without-serial.json')), 'I07');
+    expect(w).toHaveLength(1);
+    expect(w[0]).toMatchObject({ basis: 'observed', errorCode: '0078' });
+    expect(w[0]?.source).toMatch(/live-behaviour\.md#/);
+  });
+  it('advisory 0077 when rate is not 18% and no schedule', () => {
+    const w = warningsOf(run(withItem({ rate: '5%', salesTaxApplicable: 50, sroScheduleNo: '' })), 'I07');
+    expect(w.map((x) => [x.path, x.errorCode])).toEqual([['items[0].sroScheduleNo', '0077']]);
+  });
+  it('advisory 0077 for an Exempt rate', () =>
+    expect(warningsOf(run(withItem({ rate: 'Exempt', sroScheduleNo: '' })), 'I07')).toHaveLength(1));
+  it('nothing at 18% without a schedule', () => expect(byRule(run(valid()), 'I07')).toHaveLength(0));
+  it('nothing for compound rates without a schedule (condition unknown)', () =>
+    expect(byRule(run(fixture('invoices/complex-rate.json')), 'I07').filter((f) => f.verdict === 'fail')).toHaveLength(
+      0,
+    ));
+});
+
+describe('I14 extraTax on reduced-rate lines (advisory, observed)', () => {
+  it('pass when extraTax is ""', () =>
+    expect(verdicts(run(fixture('invoices/reduced-rate-observed-ok.json')), 'I14')).toEqual(['pass']));
+  it('advisory 0091 when extraTax is 0', () => {
+    const w = warningsOf(run(fixture('invoices/sro-without-serial.json')), 'I14');
+    expect(w).toHaveLength(1);
+    expect(w[0]).toMatchObject({ basis: 'observed', errorCode: '0091', path: 'items[0].extraTax' });
+  });
+  it('advisory 0300 when extraTax is missing', () => {
+    const inv = fixture('invoices/reduced-rate-observed-ok.json') as { items: Record<string, unknown>[] };
+    delete inv.items[0]!['extraTax'];
+    expect(warningsOf(run(inv), 'I14')[0]?.errorCode).toBe('0300');
+  });
+  it('not evaluated for other sale types', () => expect(byRule(run(valid()), 'I14')).toHaveLength(0));
+  it('advisories never fail the invoice unless strict', () => {
+    const r = validateInvoice(fixture('invoices/sro-without-serial.json'), sandbox);
+    expect(errorsOf(r.findings, 'I14')).toHaveLength(0);
+    expect(r.ok).toBe(true);
+  });
 });
 
 describe('I08 saleType matches scenario (sandbox)', () => {
-  it('pass, ignoring casing differences between §9 and samples', () =>
-    expect(verdicts(run(valid()), 'I08')).toEqual(['pass']));
-  it('fail on mismatch with expected sale type in message', () => {
+  it('pass with the spelling seen accepted live', () => {
+    expect(valid().items[0]!['saleType']).toBe('Goods at standard rate (default)');
+    expect(verdicts(run(valid()), 'I08')).toEqual(['pass']);
+  });
+  it('pass with the §9 spelling', () =>
+    expect(verdicts(run(withItem({ saleType: 'Goods at Standard Rate (default)' })), 'I08')).toEqual(['pass']));
+  it('advisory when only casing or spacing differs', () => {
+    const w = warningsOf(run(withItem({ saleType: 'goods at STANDARD rate  (default)' })), 'I08');
+    expect(w).toHaveLength(1);
+    expect(w[0]).toMatchObject({ basis: 'observed' });
+    expect(w[0]?.fix).toMatch(/Goods at standard rate \(default\)/);
+  });
+  it('fail with code 0204 on mismatch, expected sale type in message', () => {
     const f = errorsOf(run(fixture('invoices/wrong-scenario-saletype.json')), 'I08')[0];
     expect(f?.message).toMatch(/Goods at Reduced Rate/);
+    expect(f?.errorCode).toBe('0204');
+  });
+  it('SN024 needs the pipe character as printed', () => {
+    const sn024 = (saleType: string) =>
+      verdicts(run(withItem({ saleType, rate: '25%', salesTaxApplicable: 250 }, { scenarioId: 'SN024' })), 'I08');
+    expect(sn024('Goods as per SRO.297(|)/2023')).toEqual(['pass']);
+    expect(sn024('Goods as per SRO.297(I)/2023')).toEqual(['fail']);
   });
   it('not evaluated in production', () =>
     expect(byRule(run(fixture('invoices/valid-production.json'), { environment: 'production' }), 'I08')).toHaveLength(
@@ -213,7 +277,9 @@ describe('summary', () => {
   it('counts verdicts and severities separately', () => {
     const r = validateInvoice(fixture('invoices/sro-without-serial.json'), sandbox);
     expect(r.summary.fail).toBe(0);
-    expect(r.summary.warnings).toBe(1);
+    expect(r.summary.warnings).toBe(2); // I07 (0078) and I14 (extraTax 0 on reduced rate)
+    expect(r.ok).toBe(true);
+    expect(validateInvoice(fixture('invoices/sro-without-serial.json'), { ...sandbox, strict: true }).ok).toBe(false);
     expect(r.summary.cannotVerify).toBeGreaterThan(0);
     expect(r.summary.pass).toBeGreaterThan(0);
   });
